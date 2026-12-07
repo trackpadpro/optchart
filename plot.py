@@ -48,6 +48,9 @@ def _format_money(v: Optional[float]) -> str:
         return str(v)
 
 FONT_FAMILY = "DejaVu Sans, Arial, sans-serif"
+TABLE_FONT_SIZE = "13.5px"
+TABLE_BORDER = "1px solid #2a2a2a"
+TABLE_PADDING = "8px"
 POSITIVE_COLOR = "#00ff00"
 NEGATIVE_COLOR = "#ff0000"
 
@@ -283,15 +286,15 @@ def _ordered_options_for_chart(
 
 def _build_values_table_html(groups: List[Tuple[str, List[Dict[str, Any]]]]) -> str:
     html = [
-        "<div style='width:100%; overflow-x:auto; margin-top:8px;'>",
-        f"<table style='border-collapse:collapse; width:auto; min-width:540px; font-family: {FONT_FAMILY}; color:white; table-layout:auto;'>",
+        "<div style='width:100%; overflow-x:auto;'>",
+        f"<table class='watchlist-table values-table' style='width:100%; font-family:{FONT_FAMILY}; color:white;'>",
         "<thead>",
         "<tr>",
-        "<th style='text-align:left; padding:8px; border:1px solid #2a2a2a; background:#121212; white-space:nowrap;'>Underlying</th>",
-        "<th style='text-align:left; padding:8px; border:1px solid #2a2a2a; background:#121212; white-space:nowrap;'>Position</th>",
-        "<th style='text-align:right; padding:8px; border:1px solid #2a2a2a; background:#121212; white-space:nowrap;'>Qty</th>",
-        "<th style='text-align:right; padding:8px; border:1px solid #2a2a2a; background:#121212; white-space:nowrap;'>Intrinsic</th>",
-        "<th style='text-align:right; padding:8px; border:1px solid #2a2a2a; background:#121212; white-space:nowrap;'>Extrinsic</th>",
+        "<th style='text-align:left; white-space:nowrap;'>Underlying</th>",
+        "<th style='text-align:left; white-space:nowrap;'>Position</th>",
+        "<th style='text-align:right; white-space:nowrap;'>Qty</th>",
+        "<th style='text-align:right; white-space:nowrap;'>Intrinsic</th>",
+        "<th style='text-align:right; white-space:nowrap;'>Extrinsic</th>",
         "</tr>",
         "</thead>",
         "<tbody>",
@@ -310,11 +313,11 @@ def _build_values_table_html(groups: List[Tuple[str, List[Dict[str, Any]]]]) -> 
                 extrinsic_color = _money_color(extrinsic)
                 html.append(
                     "<tr>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right; color:%s;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right; color:%s;'>%s</td>"
+                    "<td style='white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>%s</td>"
+                    "<td style='white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>%s</td>"
+                    "<td style='text-align:right;'>%s</td>"
+                    "<td style='text-align:right; color:%s;'>%s</td>"
+                    "<td style='text-align:right; color:%s;'>%s</td>"
                     "</tr>" % (
                         option.get("underlying", ""),
                         option["label"],
@@ -357,11 +360,11 @@ def _build_values_table_html(groups: List[Tuple[str, List[Dict[str, Any]]]]) -> 
                 # Position cell: prevent wrapping so PUT/CALL stays on same line
                 html.append(
                     "<tr>"
-                    "<td rowspan='%d' style='padding:8px; border:1px solid #2a2a2a; font-weight:bold; background:#262626; vertical-align:middle; white-space:nowrap;'>%s</td>"
-                        "<td style='padding:8px; border:1px solid #2a2a2a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right; color:%s;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right; color:%s;'>%s</td>"
+                    "<td rowspan='%d' style='font-weight:bold; background:#262626; vertical-align:middle; white-space:nowrap;'>%s</td>"
+                    "<td style='white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>%s</td>"
+                    "<td style='text-align:right;'>%s</td>"
+                    "<td style='text-align:right; color:%s;'>%s</td>"
+                    "<td style='text-align:right; color:%s;'>%s</td>"
                     "</tr>" % (
                         n,
                         underlying_label,
@@ -376,10 +379,10 @@ def _build_values_table_html(groups: List[Tuple[str, List[Dict[str, Any]]]]) -> 
             else:
                 html.append(
                     "<tr>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right; color:%s;'>%s</td>"
-                    "<td style='padding:8px; border:1px solid #2a2a2a; text-align:right; color:%s;'>%s</td>"
+                    "<td style='white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>%s</td>"
+                    "<td style='text-align:right;'>%s</td>"
+                    "<td style='text-align:right; color:%s;'>%s</td>"
+                    "<td style='text-align:right; color:%s;'>%s</td>"
                     "</tr>" % (
                         option["label"],
                         option["quantity"],
@@ -646,11 +649,10 @@ def streamlit_dashboard() -> None:
         body, .stApp, .block-container {{ background-color: #1e1e1e; color: white; font-family: {FONT_FAMILY}; }}
         .stApp .css-1d391kg, .stApp .css-1d391kg * {{ color: white; }}
         .stButton>button {{ background-color: #333333; color: white; }}
-        table {{ border-collapse: collapse; width:100%; font-size:13.5px; }}
-        th, td {{ padding: 8px; border: 1px solid #2a2a2a; }}
-        th {{ background: #121212; color: white; }}
-        tr:nth-child(even) {{ background: #252525; }}
-        tr:nth-child(odd) {{ background: #1e1e1e; }}
+        table.watchlist-table {{ border-collapse: collapse; width:100%; font-size:{TABLE_FONT_SIZE}; }}
+        table.watchlist-table th, table.watchlist-table td {{ padding:{TABLE_PADDING}; border:{TABLE_BORDER}; }}
+        table.watchlist-table th {{ background:#121212; color:white; }}
+        table.watchlist-table tr {{ line-height:1.15; }}
         </style>
         """,
         unsafe_allow_html=True,
@@ -687,6 +689,7 @@ def streamlit_dashboard() -> None:
     )
 
     positions = []
+    ordered_options = []
     try:
         positions_data = load_positions()
         tracking_data = load_tracking()
@@ -696,6 +699,119 @@ def streamlit_dashboard() -> None:
 
     if positions:
         positions = _ordered_option_groups(positions_data, tracking_data, sort_mode=st.session_state.sort_mode)
-        st.markdown(_build_values_table_html(positions), unsafe_allow_html=True)
+        ordered_options = _ordered_options_for_chart(positions_data, tracking_data, sort_mode=st.session_state.sort_mode)
+        values_col, watchlist_col = st.columns([0.4, 0.6])
+        with watchlist_col:
+            st.markdown(_build_priority_table_html(ordered_options, tracking_data), unsafe_allow_html=True)
+        with values_col:
+            st.markdown(_build_values_table_html(positions), unsafe_allow_html=True)
     else:
         st.info("No position values available")
+
+
+def _near_expiration_options(
+    options: List[Dict[str, Any]],
+    reference_date: Optional[datetime.date] = None,
+    tracking_data: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    today = reference_date or datetime.datetime.now().date()
+    two_weeks = today + datetime.timedelta(days=14)
+    two_months = today + datetime.timedelta(days=60)
+    priority: List[Dict[str, Any]] = []
+
+    for option in options:
+        expiration = option.get("expiration")
+        if not isinstance(expiration, datetime.datetime):
+            continue
+
+        expiration_date = expiration.date()
+        if not (today <= expiration_date <= two_months):
+            continue
+
+        if expiration_date <= two_weeks:
+            priority.append(option)
+            continue
+
+        status, extrinsic_pct = _priority_status(option, tracking_data or {})
+        if status == "ITM" and extrinsic_pct is not None and extrinsic_pct < 10.0:
+            priority.append(option)
+
+    return priority
+
+
+def _priority_status(option: Dict[str, Any], tracking_data: Dict[str, Any]) -> Tuple[str, Optional[float]]:
+    underlying = option.get("underlying")
+    strike = option.get("strike")
+    put_call = str(option.get("put_call") or "").upper()
+    mark = None
+
+    if underlying and isinstance(tracking_data, dict):
+        entry = tracking_data.get(underlying)
+        if isinstance(entry, dict):
+            mark = entry.get("mark")
+
+    if not isinstance(mark, (int, float)) or not isinstance(strike, (int, float)):
+        return "N/A", None
+
+    if put_call.startswith("C"):
+        itm = float(mark) > float(strike)
+        atm = float(mark) == float(strike)
+    elif put_call.startswith("P"):
+        itm = float(mark) < float(strike)
+        atm = float(mark) == float(strike)
+    else:
+        return "N/A", None
+
+    if not itm:
+        return ("ATM" if atm else "OOTM"), None
+
+    market_value = option.get("market_value")
+    quantity = option.get("quantity")
+    if isinstance(market_value, (int, float)) and isinstance(quantity, (int, float)) and quantity != 0:
+        premium_per = abs(float(market_value)) / abs(float(quantity))
+        intrinsic_per = float(mark) - float(strike) if put_call.startswith("C") else float(strike) - float(mark)
+        extrinsic_per = max(0.0, premium_per - intrinsic_per)
+        if premium_per > 0:
+            return "ITM", round(min(100.0, extrinsic_per / premium_per * 100.0), 1)
+
+    return "ITM", None
+
+
+def _build_priority_table_html(options: List[Dict[str, Any]], tracking_data: Dict[str, Any]) -> str:
+    priority_options = _near_expiration_options(options, tracking_data=tracking_data)
+    html = [
+        "<div style='width:100%; overflow-x:auto;'>",
+        f"<table class='watchlist-table values-table' style='width:100%; font-family:{FONT_FAMILY}; color:white;'>",
+        "<thead>",
+        "<tr>",
+        "<th style='text-align:left; white-space:nowrap;'>Underlying</th>",
+        "<th style='text-align:left; white-space:nowrap;'>Position</th>",
+        "<th style='text-align:left; white-space:nowrap;'>Exp</th>",
+        "<th style='text-align:right; white-space:nowrap;'>Qty</th>",
+        "<th style='text-align:center;'>Status</th>",
+        "<th style='text-align:right;'>Extrinsic</th>",
+        "</tr></thead><tbody>",
+    ]
+
+    for option in priority_options:
+        status, extrinsic_pct = _priority_status(option, tracking_data)
+        status_color = "#00ff00" if status == "ITM" else "#ff0000" if status == "OOTM" else "#ffffff"
+        extrinsic_text = f"{extrinsic_pct:.1f}%" if extrinsic_pct is not None else "—"
+        html.append(
+            "<tr><td>%s</td><td>%s</td><td>%s</td><td style='text-align:right;'>%s</td>"
+            "<td style='text-align:center;color:%s;font-weight:bold;'>%s</td>"
+            "<td style='text-align:right;'>%s</td></tr>" % (
+                option.get("underlying", ""),
+                option.get("label", ""),
+                option["expiration"].strftime("%m/%d/%Y"),
+                option.get("quantity", ""),
+                status_color,
+                status,
+                extrinsic_text,
+            )
+        )
+
+    html.append("</tbody></table></div>")
+    if not priority_options:
+        html.append("<p style='color:#bbbbbb;'>No positions meet the two-week or 90%-intrinsic watch criteria.</p>")
+    return "".join(html)
