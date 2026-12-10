@@ -12,7 +12,7 @@ Lightweight tooling to collect and visualize option position data from Schwab vi
 
 ## Prerequisites
 
-- Python 3.8+
+- Python 3.10+
 - Schwab API credentials (obtain from [Schwab Developer Portal](https://developer.schwab.com))
 
 ## Installation

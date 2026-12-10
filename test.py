@@ -523,7 +523,7 @@ def check_priority_positions() -> bool:
         ]
         tracking = {
             "AAPL": {"mark": 110},
-            "PESI": {"mark": 8},
+            "PESI": {"mark": 12},
             "DEEP": {"mark": 110},
             "FAR": {"mark": 110},
         }
