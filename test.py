@@ -230,6 +230,8 @@ def main() -> int:
     print()
     results.append(check_expiration_mode_interleaves_underlyings())
     print()
+    results.append(check_priority_positions())
+    print()
     results.append(check_price_sorting())
     print()
     results.append(check_streamlit_import())
@@ -470,6 +472,82 @@ def check_streamlit_import() -> bool:
         return True
     except Exception as e:
         print(f"  [FAILED] Streamlit import failed: {e}")
+        return False
+
+
+def check_priority_positions() -> bool:
+    """Verify near-expiration filtering and ITM/OOTM extrinsic summary behavior."""
+    print("Checking priority expiration positions...")
+    try:
+        import datetime
+        import plot
+
+        reference = datetime.date(2026, 12, 6)
+        options = [
+            {
+                "label": "AAPL 100 CALL",
+                "underlying": "AAPL",
+                "strike": 100,
+                "put_call": "CALL",
+                "quantity": 1,
+                "market_value": 15,
+                "expiration": datetime.datetime(2026, 12, 10),
+            },
+            {
+                "label": "PESI 10 PUT",
+                "underlying": "PESI",
+                "strike": 10,
+                "put_call": "PUT",
+                "quantity": 1,
+                "market_value": 3,
+                "expiration": datetime.datetime(2026, 12, 20),
+            },
+            {
+                "label": "DEEP 100 CALL",
+                "underlying": "DEEP",
+                "strike": 100,
+                "put_call": "CALL",
+                "quantity": 1,
+                "market_value": 11,
+                "expiration": datetime.datetime(2027, 1, 15),
+            },
+            {
+                "label": "FAR 100 CALL",
+                "underlying": "FAR",
+                "strike": 100,
+                "put_call": "CALL",
+                "quantity": 1,
+                "market_value": 11,
+                "expiration": datetime.datetime(2027, 4, 1),
+            },
+        ]
+        tracking = {
+            "AAPL": {"mark": 110},
+            "PESI": {"mark": 12},
+            "DEEP": {"mark": 110},
+            "FAR": {"mark": 110},
+        }
+
+        near = plot._near_expiration_options(options, reference, tracking)
+        near_labels = [option["label"] for option in near]
+        if near_labels != ["AAPL 100 CALL", "PESI 10 PUT", "DEEP 100 CALL"]:
+            print(f"  [FAILED] Priority filter did not apply the two-week and 90%-intrinsic rules: {near_labels}")
+            return False
+
+        status, extrinsic_pct = plot._priority_status(options[0], tracking)
+        if status != "ITM" or extrinsic_pct != 33.3:
+            print(f"  [FAILED] ITM priority status or extrinsic percentage is incorrect: {(status, extrinsic_pct)}")
+            return False
+
+        status, extrinsic_pct = plot._priority_status(options[1], tracking)
+        if status != "OOTM" or extrinsic_pct is not None:
+            print(f"  [FAILED] OOTM priority status is incorrect: {(status, extrinsic_pct)}")
+            return False
+
+        print("  [OK] Priority expiration filtering and status behave as expected")
+        return True
+    except Exception as e:
+        print(f"  [FAILED] Error checking priority expiration positions: {e}")
         return False
 
 
