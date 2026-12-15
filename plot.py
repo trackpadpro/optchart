@@ -15,6 +15,7 @@
 import datetime
 import json
 import os
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -191,7 +192,17 @@ def _collect_option_rows(positions_data: Dict[str, Any], tracking_data: Dict[str
         instrument = entry.get("instrument") or {}
         symbol = entry.get("symbol") or instrument.get("symbol")
         underlying = instrument.get("underlyingSymbol") or entry.get("underlying_symbol") or "UNKNOWN"
-        strike = entry.get("strike_price") or instrument.get("strikePrice")
+        strike = entry.get("strike_price")
+        if not isinstance(strike, (int, float)):
+            strike = next(
+                (instrument.get(key) for key in ("strikePrice", "strike", "exercisePrice")
+                 if isinstance(instrument.get(key), (int, float))),
+                None,
+            )
+        if not isinstance(strike, (int, float)) and isinstance(symbol, str):
+            symbol_match = re.search(r"(\d{6})[CP]([0-9]{8})$", symbol.replace(" ", ""))
+            if symbol_match:
+                strike = int(symbol_match.group(2)) / 1000
         put_call = (instrument.get("putCall") or entry.get("type") or "").upper()
         init_date = entry.get("init")
         expiration_date = entry.get("expiration_date")
@@ -287,7 +298,7 @@ def _ordered_options_for_chart(
 def _build_values_table_html(groups: List[Tuple[str, List[Dict[str, Any]]]]) -> str:
     html = [
         "<div style='width:100%; overflow-x:auto;'>",
-        f"<table class='watchlist-table values-table' style='width:100%; font-family:{FONT_FAMILY}; color:white;'>",
+        f"<table class='watchlist-table values-table' style='font-family:{FONT_FAMILY}; color:white;'>",
         "<thead>",
         "<tr>",
         "<th style='text-align:left; white-space:nowrap;'>Underlying</th>",
@@ -649,10 +660,11 @@ def streamlit_dashboard() -> None:
         body, .stApp, .block-container {{ background-color: #1e1e1e; color: white; font-family: {FONT_FAMILY}; }}
         .stApp .css-1d391kg, .stApp .css-1d391kg * {{ color: white; }}
         .stButton>button {{ background-color: #333333; color: white; }}
-        table.watchlist-table {{ border-collapse: collapse; width:100%; font-size:{TABLE_FONT_SIZE}; }}
+        table.watchlist-table {{ border-collapse:collapse; width:max-content; table-layout:auto; font-size:{TABLE_FONT_SIZE}; }}
         table.watchlist-table th, table.watchlist-table td {{ padding:{TABLE_PADDING}; border:{TABLE_BORDER}; }}
         table.watchlist-table th {{ background:#121212; color:white; }}
         table.watchlist-table tr {{ line-height:1.15; }}
+        table.watchlist-table th, table.watchlist-table td {{ white-space:nowrap; }}
         </style>
         """,
         unsafe_allow_html=True,
@@ -732,14 +744,16 @@ def _near_expiration_options(
             priority.append(option)
             continue
 
-        status, extrinsic_pct = _priority_status(option, tracking_data or {})
+        status, extrinsic_pct, _ = _priority_status(option, tracking_data or {})
         if status == "ITM" and extrinsic_pct is not None and extrinsic_pct < 10.0:
             priority.append(option)
 
     return priority
 
 
-def _priority_status(option: Dict[str, Any], tracking_data: Dict[str, Any]) -> Tuple[str, Optional[float]]:
+def _priority_status(
+    option: Dict[str, Any], tracking_data: Dict[str, Any]
+) -> Tuple[str, Optional[float], Optional[float]]:
     underlying = option.get("underlying")
     strike = option.get("strike")
     put_call = str(option.get("put_call") or "").upper()
@@ -751,7 +765,7 @@ def _priority_status(option: Dict[str, Any], tracking_data: Dict[str, Any]) -> T
             mark = entry.get("mark")
 
     if not isinstance(mark, (int, float)) or not isinstance(strike, (int, float)):
-        return "N/A", None
+        return "N/A", None, None
 
     if put_call.startswith("C"):
         itm = float(mark) > float(strike)
@@ -760,10 +774,13 @@ def _priority_status(option: Dict[str, Any], tracking_data: Dict[str, Any]) -> T
         itm = float(mark) < float(strike)
         atm = float(mark) == float(strike)
     else:
-        return "N/A", None
+        return "N/A", None, None
 
     if not itm:
-        return ("ATM" if atm else "OOTM"), None
+        if atm:
+            return "ATM", None, None
+        otm_pct = abs(float(strike) - float(mark)) / abs(float(mark)) * 100 if mark else None
+        return "OTM", None, round(otm_pct, 1) if otm_pct is not None else None
 
     market_value = option.get("market_value")
     quantity = option.get("quantity")
@@ -772,16 +789,16 @@ def _priority_status(option: Dict[str, Any], tracking_data: Dict[str, Any]) -> T
         intrinsic_per = float(mark) - float(strike) if put_call.startswith("C") else float(strike) - float(mark)
         extrinsic_per = max(0.0, premium_per - intrinsic_per)
         if premium_per > 0:
-            return "ITM", round(min(100.0, extrinsic_per / premium_per * 100.0), 1)
+            return "ITM", round(min(100.0, extrinsic_per / premium_per * 100.0), 1), None
 
-    return "ITM", None
+    return "ITM", None, None
 
 
 def _build_priority_table_html(options: List[Dict[str, Any]], tracking_data: Dict[str, Any]) -> str:
     priority_options = _near_expiration_options(options, tracking_data=tracking_data)
     html = [
         "<div style='width:100%; overflow-x:auto;'>",
-        f"<table class='watchlist-table values-table' style='width:100%; font-family:{FONT_FAMILY}; color:white;'>",
+        f"<table class='watchlist-table values-table' style='font-family:{FONT_FAMILY}; color:white;'>",
         "<thead>",
         "<tr>",
         "<th style='text-align:left; white-space:nowrap;'>Underlying</th>",
@@ -790,17 +807,19 @@ def _build_priority_table_html(options: List[Dict[str, Any]], tracking_data: Dic
         "<th style='text-align:right; white-space:nowrap;'>Qty</th>",
         "<th style='text-align:center;'>Status</th>",
         "<th style='text-align:right;'>Extrinsic</th>",
+        "<th style='text-align:right;'>OTM %</th>",
         "</tr></thead><tbody>",
     ]
 
     for option in priority_options:
-        status, extrinsic_pct = _priority_status(option, tracking_data)
-        status_color = "#00ff00" if status == "ITM" else "#ff0000" if status == "OOTM" else "#ffffff"
+        status, extrinsic_pct, otm_pct = _priority_status(option, tracking_data)
+        status_color = "#00ff00" if status == "ITM" else "#ff0000" if status == "OTM" else "#ffffff"
         extrinsic_text = f"{extrinsic_pct:.1f}%" if extrinsic_pct is not None else "—"
+        otm_text = f"{otm_pct:.1f}%" if otm_pct is not None else "—"
         html.append(
             "<tr><td>%s</td><td>%s</td><td>%s</td><td style='text-align:right;'>%s</td>"
             "<td style='text-align:center;color:%s;font-weight:bold;'>%s</td>"
-            "<td style='text-align:right;'>%s</td></tr>" % (
+            "<td style='text-align:right;'>%s</td><td style='text-align:right;'>%s</td></tr>" % (
                 option.get("underlying", ""),
                 option.get("label", ""),
                 option["expiration"].strftime("%m/%d/%Y"),
@@ -808,6 +827,7 @@ def _build_priority_table_html(options: List[Dict[str, Any]], tracking_data: Dic
                 status_color,
                 status,
                 extrinsic_text,
+                otm_text,
             )
         )
 

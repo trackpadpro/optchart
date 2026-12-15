@@ -232,6 +232,8 @@ def main() -> int:
     print()
     results.append(check_priority_positions())
     print()
+    results.append(check_otm_distance_from_symbol_strike())
+    print()
     results.append(check_price_sorting())
     print()
     results.append(check_streamlit_import())
@@ -476,7 +478,7 @@ def check_streamlit_import() -> bool:
 
 
 def check_priority_positions() -> bool:
-    """Verify near-expiration filtering and ITM/OOTM extrinsic summary behavior."""
+    """Verify near-expiration filtering and ITM/OTM extrinsic summary behavior."""
     print("Checking priority expiration positions...")
     try:
         import datetime
@@ -534,20 +536,70 @@ def check_priority_positions() -> bool:
             print(f"  [FAILED] Priority filter did not apply the two-week and 90%-intrinsic rules: {near_labels}")
             return False
 
-        status, extrinsic_pct = plot._priority_status(options[0], tracking)
+        status, extrinsic_pct, _ = plot._priority_status(options[0], tracking)
         if status != "ITM" or extrinsic_pct != 33.3:
             print(f"  [FAILED] ITM priority status or extrinsic percentage is incorrect: {(status, extrinsic_pct)}")
             return False
 
-        status, extrinsic_pct = plot._priority_status(options[1], tracking)
-        if status != "OOTM" or extrinsic_pct is not None:
-            print(f"  [FAILED] OOTM priority status is incorrect: {(status, extrinsic_pct)}")
+        status, extrinsic_pct, _ = plot._priority_status(options[1], tracking)
+        if status != "OTM" or extrinsic_pct is not None:
+            print(f"  [FAILED] OTM priority status is incorrect: {(status, extrinsic_pct)}")
             return False
 
         print("  [OK] Priority expiration filtering and status behave as expected")
         return True
     except Exception as e:
         print(f"  [FAILED] Error checking priority expiration positions: {e}")
+        return False
+
+
+def check_otm_distance_from_symbol_strike() -> bool:
+    """Verify a missing strike is parsed from the option symbol and shown as OTM distance."""
+    print("Checking OTM distance from option symbol...")
+    try:
+        import datetime
+        import plot
+
+        expiration = datetime.datetime.now().date() + datetime.timedelta(days=5)
+        symbol = "AAPL  261218C00100000"
+        positions_data = {
+            "summary": [{
+                "symbol": symbol,
+                "strike_price": None,
+                "init": "2026-01-01",
+                "expiration_date": expiration.strftime("%m/%d/%Y"),
+                "quantity": 1,
+                "instrument": {
+                    "symbol": symbol,
+                    "underlyingSymbol": "AAPL",
+                    "putCall": "CALL",
+                    "strikePrice": None,
+                },
+            }]
+        }
+        tracking = {"AAPL": {"mark": 75, "options": {symbol: {"market_value": 2}}}}
+        options = plot._ordered_options_for_chart(positions_data, tracking, sort_mode="expiration")
+        if not options or options[0]["strike"] != 100:
+            print(f"  [FAILED] Could not derive strike 100 from {symbol}")
+            return False
+
+        status, _, otm_pct = plot._priority_status(options[0], tracking)
+        if status != "OTM" or otm_pct != 33.3:
+            print(f"  [FAILED] Expected OTM distance 33.3%, got {(status, otm_pct)}")
+            return False
+
+        html = plot._build_priority_table_html(options, tracking)
+        if "OTM %" not in html or "33.3%" not in html:
+            print("  [FAILED] Priority table did not display the OTM distance")
+            return False
+        if html.index("Extrinsic") > html.index("OTM %"):
+            print("  [FAILED] OTM % column should follow Extrinsic")
+            return False
+
+        print("  [OK] Symbol strike fallback and OTM distance behave as expected")
+        return True
+    except Exception as e:
+        print(f"  [FAILED] Error checking OTM distance: {e}")
         return False
 
 
